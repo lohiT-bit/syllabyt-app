@@ -1,0 +1,6 @@
+{
+  "name": "SyllabYT",
+  "description": "Turn your B.Tech CSE-aligned college syllabus into a personalized, trackable YouTube learning hub with progress analytics, notes, and AI study tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

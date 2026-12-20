@@ -1,0 +1,278 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'branch', 'year', 'semester',
+          'languages', 'examDate', 'studyStreak', 'lastStudyDate',
+          'onboardingComplete', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'branch', 'year', 'semester',
+          'languages', 'examDate', 'studyStreak', 'lastStudyDate',
+          'onboardingComplete', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 100)
+        && isValidString(data.email, 3, 160)
+        && (!('photoURL' in data) || isValidString(data.photoURL, 0, 500))
+        && isValidString(data.branch, 1, 60)
+        && data.year in ['1st Year', '2nd Year', '3rd Year', '4th Year']
+        && data.semester in ['Sem 1', 'Sem 2']
+        && data.languages is list
+        && data.languages.size() >= 1
+        && data.languages.size() <= 6
+        && data.languages[0] is string
+        && isValidString(data.examDate, 0, 20)
+        && data.studyStreak is int
+        && data.studyStreak >= 0
+        && data.studyStreak <= 3650
+        && isValidString(data.lastStudyDate, 0, 20)
+        && data.onboardingComplete is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'code', 'language', 'playlistId', 'playlistTitle',
+          'channelTitle', 'thumbnailUrl', 'playlistSource', 'totalVideos',
+          'completedCount', 'units', 'watchedVideoIds', 'lastVideoId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'code', 'language', 'playlistId', 'playlistTitle',
+          'channelTitle', 'thumbnailUrl', 'playlistSource', 'totalVideos',
+          'completedCount', 'units', 'watchedVideoIds', 'lastVideoId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.code, 0, 30)
+        && isValidString(data.language, 1, 40)
+        && isValidString(data.playlistId, 1, 120)
+        && isValidString(data.playlistTitle, 1, 200)
+        && isValidString(data.channelTitle, 1, 120)
+        && isValidString(data.thumbnailUrl, 0, 500)
+        && data.playlistSource in ['youtube', 'curated']
+        && data.totalVideos is int
+        && data.totalVideos >= 0
+        && data.totalVideos <= 500
+        && data.completedCount is int
+        && data.completedCount >= 0
+        && data.completedCount <= 500
+        && data.units is list
+        && data.units.size() <= 12
+        && (data.units.size() == 0 || data.units[0] is map)
+        && data.watchedVideoIds is list
+        && data.watchedVideoIds.size() <= 300
+        && (data.watchedVideoIds.size() == 0 || data.watchedVideoIds[0] is string)
+        && isValidString(data.lastVideoId, 0, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, subjectId, videoId) {
+      return data.keys().hasAll(['ownerId', 'subjectId', 'videoId', 'videoTitle', 'content', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'subjectId', 'videoId', 'videoTitle', 'content', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.subjectId == subjectId
+        && data.videoId == videoId
+        && isValidString(data.videoTitle, 0, 220)
+        && isValidString(data.content, 0, 15000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSummary(data, subjectId, videoId) {
+      return data.keys().hasAll([
+          'ownerId', 'subjectId', 'videoId', 'title', 'keyPoints',
+          'formulasOrConcepts', 'examTips', 'quickRevision', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'videoId', 'title', 'keyPoints',
+          'formulasOrConcepts', 'examTips', 'quickRevision', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.subjectId == subjectId
+        && data.videoId == videoId
+        && isValidString(data.title, 1, 220)
+        && data.keyPoints is list
+        && data.keyPoints.size() <= 15
+        && (data.keyPoints.size() == 0 || data.keyPoints[0] is string)
+        && data.formulasOrConcepts is list
+        && data.formulasOrConcepts.size() <= 15
+        && (data.formulasOrConcepts.size() == 0 || data.formulasOrConcepts[0] is string)
+        && data.examTips is list
+        && data.examTips.size() <= 10
+        && (data.examTips.size() == 0 || data.examTips[0] is string)
+        && isValidString(data.quickRevision, 0, 2500)
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Strictly isolate profile PII to the owning user
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update academic profile or onboarding preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'branch', 'year', 'semester',
+            'languages', 'examDate', 'onboardingComplete', 'updatedAt'
+          ]) ||
+          // Action: Update study streak on lecture completion
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'studyStreak', 'lastStudyDate', 'updatedAt'
+          ]) ||
+          // Action: Update exam countdown target date
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'examDate', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /subjects/{subjectId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && isValidSubject(incoming())
+          && incoming().ownerId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && isValidSubject(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Toggle watched progress / resume video
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'watchedVideoIds', 'completedCount', 'totalVideos', 'lastVideoId', 'updatedAt'
+            ]) ||
+            // Action: Swap YouTube playlist for subject
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'playlistId', 'playlistTitle', 'channelTitle', 'thumbnailUrl',
+              'playlistSource', 'language', 'totalVideos', 'completedCount',
+              'watchedVideoIds', 'lastVideoId', 'updatedAt'
+            ]) ||
+            // Action: Edit subject details or syllabus units
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'code', 'language', 'units', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId);
+
+        match /notes/{videoId} {
+          allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId) && isValidId(videoId);
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(subjectId)
+            && isValidId(videoId)
+            && isValidNote(incoming(), subjectId, videoId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(subjectId));
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(subjectId)
+            && isValidId(videoId)
+            && isValidNote(incoming(), subjectId, videoId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().subjectId == existing().subjectId
+            && incoming().videoId == existing().videoId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['videoTitle', 'content', 'updatedAt']);
+
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId) && isValidId(videoId);
+        }
+
+        match /summaries/{videoId} {
+          allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId) && isValidId(videoId);
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(subjectId)
+            && isValidId(videoId)
+            && isValidSummary(incoming(), subjectId, videoId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(subjectId));
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(subjectId)
+            && isValidId(videoId)
+            && isValidSummary(incoming(), subjectId, videoId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().subjectId == existing().subjectId
+            && incoming().videoId == existing().videoId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'keyPoints', 'formulasOrConcepts', 'examTips', 'quickRevision', 'updatedAt'
+            ]);
+
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(subjectId) && isValidId(videoId);
+        }
+      }
+    }
+  }
+}

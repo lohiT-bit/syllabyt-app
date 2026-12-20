@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile, academic details, language preferences, exam target date, and study streak.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "branch": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "year": { "type": "string", "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
+        "semester": { "type": "string", "enum": ["Sem 1", "Sem 2"] },
+        "languages": { "type": "array", "description": "Preferred understanding languages (1 to 6 items)" },
+        "examDate": { "type": "string", "maxLength": 20 },
+        "studyStreak": { "type": "integer", "description": "Consecutive study days count" },
+        "lastStudyDate": { "type": "string", "maxLength": 20 },
+        "onboardingComplete": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "branch",
+        "year",
+        "semester",
+        "languages",
+        "examDate",
+        "studyStreak",
+        "lastStudyDate",
+        "onboardingComplete",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Enrolled college subject paired with a YouTube playlist, syllabus units, and video completion progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "maxLength": 30 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "playlistId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "playlistTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "channelTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "playlistSource": { "type": "string", "enum": ["youtube", "curated"] },
+        "totalVideos": { "type": "integer" },
+        "completedCount": { "type": "integer" },
+        "units": { "type": "array", "description": "Parsed syllabus units (up to 12)" },
+        "watchedVideoIds": { "type": "array", "description": "Completed video IDs (up to 300)" },
+        "lastVideoId": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "code",
+        "language",
+        "playlistId",
+        "playlistTitle",
+        "channelTitle",
+        "thumbnailUrl",
+        "playlistSource",
+        "totalVideos",
+        "completedCount",
+        "units",
+        "watchedVideoIds",
+        "lastVideoId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoNote": {
+      "title": "VideoNote",
+      "description": "Personal Markdown/text study scratchpad saved per video.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoTitle": { "type": "string", "maxLength": 220 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "subjectId", "videoId", "videoTitle", "content", "updatedAt"]
+    },
+    "VideoSummary": {
+      "title": "VideoSummary",
+      "description": "Cached exam-oriented AI topic summary for a lecture video.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 220 },
+        "keyPoints": { "type": "array" },
+        "formulasOrConcepts": { "type": "array" },
+        "examTips": { "type": "array" },
+        "quickRevision": { "type": "string", "maxLength": 2500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "subjectId",
+        "videoId",
+        "title",
+        "keyPoints",
+        "formulasOrConcepts",
+        "examTips",
+        "quickRevision",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile and academic preferences, private to the owning user."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Subjects linked to YouTube playlists with progress and syllabus units."
+    },
+    "/users/{userId}/subjects/{subjectId}/notes/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoNote" },
+      "description": "Per-video personal study notes auto-saved with debounce."
+    },
+    "/users/{userId}/subjects/{subjectId}/summaries/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoSummary" },
+      "description": "Cached AI-generated exam revision summaries per lecture."
+    }
+  }
+}
