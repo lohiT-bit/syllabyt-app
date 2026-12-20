@@ -7,12 +7,12 @@ import {
   getCuratedPlaylistById,
   pickThumbnailForSubject,
   searchCuratedPlaylists,
-} from '../server/fallbackPlaylists';
+} from '../server/fallbackPlaylists.js';
 import {
   generateQuizWithGemini,
   parseSyllabusWithGemini,
   summarizeTopicWithGemini,
-} from '../server/gemini';
+} from '../server/gemini.js';
 
 const __filename = fileURLToPath(import.meta.url);
 
